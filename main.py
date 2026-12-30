@@ -1,7 +1,6 @@
 import os, json, discord
 from discord.ext import commands
 
-POINTS_PER_CRIMINAL = 100
 ALLOWED = ["قائد الشرطة", "نائب قائد الشرطة", "وزير الداخلية",
            "نائب وزير الداخلية", "وزير الدفاع", "رئيس الوزراء", "الحاكم"]
 FILE = "points.json"
@@ -28,20 +27,25 @@ def is_boss(member):
 async def on_ready():
     print("البوت شغال:", bot.user)
 
-@bot.command(name="قبض")
-async def arrest(ctx, officer: discord.Member, count: int = 1):
+@bot.command(name="نقاط")
+async def add_points(ctx, officer: discord.Member, amount: int):
     if not is_boss(ctx.author):
         return await ctx.send("ما عندك صلاحية.")
     d = load()
     key = str(officer.id)
-    d[key] = d.get(key, 0) + POINTS_PER_CRIMINAL * count
+    d[key] = d.get(key, 0) + amount
     save(d)
     await ctx.send(f"{officer.mention} صار عنده {d[key]} نقطة.")
 
-@bot.command(name="نقاطي")
+@add_points.error
+async def add_points_error(ctx, error):
+    if isinstance(error, (commands.MissingRequiredArgument, commands.BadArgument)):
+        await ctx.send("اكتبها كذا: !نقاط @الشخص 100")
+
+@bot.command(name="اظهار", aliases=["إظهار"])
 async def my_points(ctx):
     d = load()
-    await ctx.send(f"جمعت {d.get(str(ctx.author.id), 0)} نقطة.")
+    await ctx.send(f"عندك {d.get(str(ctx.author.id), 0)} نقطة.")
 
 @bot.command(name="القائمة")
 async def board(ctx):
